@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jp21-trip-v23-1';
+const CACHE_NAME = 'jp21-trip-v24-1';
 const ASSETS = [
   './',
   './index.html',
