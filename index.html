@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="日本21天" />
   <meta name="theme-color" content="#233B50" />
-  <title>2027 日本 21 天自由行（v23）</title>
+  <title>2027 日本 21 天自由行（v24）</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
@@ -274,7 +274,7 @@
     <div class="header-top">
       <div>
         <div class="header-title" id="hdrTitle">2027 日本 21 天自由行</div>
-        <div class="header-sub" id="hdrSub">四國・岡山・大阪・紀伊半島（v23 離線版）</div>
+        <div class="header-sub" id="hdrSub">四國・岡山・大阪・紀伊半島（v24 離線版）</div>
       </div>
       <div class="status-pill" id="netStatus">離線就緒</div>
     </div>
@@ -306,6 +306,51 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="stayEditModal">
+    <div class="big-card" style="text-align:left;padding:20px 18px;">
+      <div class="bc-title" id="seTitle" style="margin-bottom:4px;">編輯住宿與房價</div>
+      <div id="seSub" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="form-group">
+        <label class="form-label">旅宿名稱</label>
+        <input class="form-input" id="seHotel" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">房價幣別與金額</label>
+        <div style="display:flex;gap:8px;">
+          <select class="form-select" id="seCurr" style="width:105px;flex-shrink:0;">
+            <option value="JPY">¥ 日圓</option>
+            <option value="TWD">$ 台幣</option>
+          </select>
+          <input class="form-input" id="sePrice" type="number" inputmode="decimal" placeholder="輸入金額" style="flex:1;font-weight:700;" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">訂單狀態</label>
+          <select class="form-select" id="seStatus">
+            <option value="已確認">已確認</option>
+            <option value="待聯絡">待聯絡</option>
+            <option value="待回覆">待回覆</option>
+            <option value="已取消">已取消</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">預訂平台</label>
+          <input class="form-input" id="sePlatform" type="text" placeholder="BOOKING / AGODA" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">備註</label>
+        <input class="form-input" id="seNote" type="text" />
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn btn-outline" id="seReset" style="flex:0 0 auto;width:auto;padding:11px 12px;color:var(--warn);">還原</button>
+        <button class="btn btn-outline" id="seCancel" style="flex:1;">取消</button>
+        <button class="btn btn-accent" id="seSave" style="flex:1.2;">💾 儲存並重算</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="./data.js"></script>
@@ -316,6 +361,7 @@
         expenses: 'jp21_expenses_v1',
         stamps: 'jp21_stamps_v1',
         todos: 'jp21_todos_v1',
+        stays: 'jp21_stays_v1',
         rate: 'jp21_rate_v1',
         lastDay: 'jp21_lastday_v1'
       };
@@ -332,6 +378,7 @@
         expenses: loadJSON(LS.expenses, []),
         stamps: loadJSON(LS.stamps, {}),
         todos: loadJSON(LS.todos, {}),
+        stayEdits: loadJSON(LS.stays, {}),
         form: {
           day: '',
           cat: '餐食',
@@ -413,6 +460,67 @@
       document.getElementById('bigCardModal').addEventListener('click', (e) => {
         if (e.target.id === 'bigCardModal') e.target.classList.remove('show');
       });
+
+      // Stay Edit Helpers & Modal
+      function stayKey(s, idx) { return s.day + '_' + idx; }
+      function getEffectiveStays() {
+        return D.stays.map((s, idx) => {
+          const ov = state.stayEdits[stayKey(s, idx)];
+          return ov ? Object.assign({}, s, ov, { _edited: true, _idx: idx }) : Object.assign({}, s, { _edited: false, _idx: idx });
+        });
+      }
+      let editingStayIdx = null;
+      function openStayEdit(idx) {
+        editingStayIdx = idx;
+        const s = getEffectiveStays()[idx];
+        document.getElementById('seTitle').textContent = '✏️ 編輯住宿：' + s.day + ' ' + s.city;
+        document.getElementById('seSub').textContent = s.checkin + ' → ' + s.checkout + '（' + s.nights + ' 晚）｜修改後自動重算住宿與預算總計';
+        document.getElementById('seHotel').value = s.hotel || '';
+        const isTwd = (Number(s.twd) || 0) > 0 && !(Number(s.jpy) || 0);
+        document.getElementById('seCurr').value = isTwd ? 'TWD' : 'JPY';
+        document.getElementById('sePrice').value = isTwd ? (s.twd || 0) : (s.jpy || 0);
+        document.getElementById('seStatus').value = s.status || '已確認';
+        document.getElementById('sePlatform').value = s.platform || '';
+        document.getElementById('seNote').value = s.note || '';
+        document.getElementById('seReset').style.display = s._edited ? 'inline-flex' : 'none';
+        document.getElementById('stayEditModal').classList.add('show');
+      }
+      function closeStayEdit() {
+        document.getElementById('stayEditModal').classList.remove('show');
+        editingStayIdx = null;
+      }
+      document.getElementById('seCancel').addEventListener('click', closeStayEdit);
+      document.getElementById('stayEditModal').addEventListener('click', (e) => {
+        if (e.target.id === 'stayEditModal') closeStayEdit();
+      });
+      document.getElementById('seSave').addEventListener('click', () => {
+        if (editingStayIdx === null) return;
+        const orig = D.stays[editingStayIdx];
+        const curr = document.getElementById('seCurr').value;
+        const amt = Math.max(0, parseFloat(document.getElementById('sePrice').value) || 0);
+        state.stayEdits[stayKey(orig, editingStayIdx)] = {
+          hotel: document.getElementById('seHotel').value.trim() || orig.hotel,
+          jpy: curr === 'JPY' ? amt : 0,
+          twd: curr === 'TWD' ? amt : 0,
+          status: document.getElementById('seStatus').value,
+          platform: document.getElementById('sePlatform').value.trim() || orig.platform,
+          note: document.getElementById('seNote').value.trim()
+        };
+        saveJSON(LS.stays, state.stayEdits);
+        closeStayEdit();
+        showToast('✅ 已更新房價並同步重算預算');
+        render();
+      });
+      document.getElementById('seReset').addEventListener('click', () => {
+        if (editingStayIdx === null) return;
+        const orig = D.stays[editingStayIdx];
+        delete state.stayEdits[stayKey(orig, editingStayIdx)];
+        saveJSON(LS.stays, state.stayEdits);
+        closeStayEdit();
+        showToast('已還原此筆住宿預設值');
+        render();
+      });
+
 
       // Render Day Strip
       function renderDayStrip() {
@@ -781,7 +889,8 @@
           rate: state.rate,
           expenses: state.expenses,
           stamps: state.stamps,
-          todos: state.todos
+          todos: state.todos,
+          stayEdits: state.stayEdits
         };
         downloadFile(JSON.stringify(payload, null, 2), '日本21天_離線備份.json', 'application/json');
         showToast('已匯出完整 JSON 備份');
@@ -796,6 +905,7 @@
             if (Array.isArray(obj.expenses)) { state.expenses = obj.expenses; saveJSON(LS.expenses, state.expenses); }
             if (obj.stamps && typeof obj.stamps === 'object') { state.stamps = obj.stamps; saveJSON(LS.stamps, state.stamps); }
             if (obj.todos && typeof obj.todos === 'object') { state.todos = obj.todos; saveJSON(LS.todos, state.todos); }
+            if (obj.stayEdits && typeof obj.stayEdits === 'object') { state.stayEdits = obj.stayEdits; saveJSON(LS.stays, state.stayEdits); }
             if (obj.rate) { state.rate = obj.rate; localStorage.setItem(LS.rate, String(state.rate)); }
             showToast('✅ 備份已成功還原！');
             render();
@@ -885,25 +995,32 @@
           </div>
         `;
 
+        const effStays = getEffectiveStays();
+        const staySumJpy = effStays.reduce((s, x) => s + (Number(x.jpy)||0), 0);
+        const staySumTwd = effStays.reduce((s, x) => s + (Number(x.twd)||0), 0);
+
         if (state.infoSub === 'stays') {
-          const sumJpy = D.stays.reduce((s, x) => s + (x.jpy||0), 0);
-          const sumTwd = D.stays.reduce((s, x) => s + (x.twd||0), 0);
+          const editedCnt = effStays.filter(x => x._edited).length;
           html += `
             <div class="card" style="background:var(--accent-soft);border-color:#BCE3DA;padding:10px 14px;">
-              <div style="font-size:13px;font-weight:700;color:var(--accent);">20 晚住宿合計：¥${fmt(sumJpy)} ＋ NT$${fmt(sumTwd)}</div>
+              <div style="font-size:13px;font-weight:700;color:var(--accent);">20 晚住宿合計：¥${fmt(staySumJpy)} ＋ NT$${fmt(staySumTwd)}</div>
+              <div style="font-size:11px;color:#115E59;margin-top:2px;">點擊任一飯店「✏️ 改房價」即可直接於手機修改並自動重算總預算${editedCnt ? `（已自訂 ${editedCnt} 筆）` : ''}</div>
             </div>
-            ${D.stays.map(s => `
+            ${effStays.map(s => `
               <div class="card">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                   <div>
-                    <div style="font-weight:800;font-size:15px;color:var(--primary);">${esc(s.hotel)}</div>
+                    <div style="font-weight:800;font-size:15px;color:var(--primary);">${esc(s.hotel)} ${s._edited ? '<span class="badge badge-warn" style="font-size:10px;padding:1px 6px;">已修改</span>' : ''}</div>
                     <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(s.day)}・${esc(s.city)}｜${esc(s.checkin)} → ${esc(s.checkout)}（${s.nights} 晚）</div>
                   </div>
                   <span class="status-dot ${s.status === '已確認' ? 'st-done' : 'st-warn'}">${esc(s.status)}</span>
                 </div>
-                <div class="meta-row" style="margin-top:8px;">
-                  <span class="badge badge-blue">${esc(s.platform)}</span>
-                  <span class="badge badge-slate">${s.twd ? 'NT$' + fmt(s.twd) : (s.jpy ? '¥' + fmt(s.jpy) : '併計於前晚')}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+                  <div class="meta-row" style="margin-top:0;">
+                    <span class="badge badge-blue">${esc(s.platform)}</span>
+                    <span class="badge badge-slate">${s.twd ? 'NT$' + fmt(s.twd) : (s.jpy ? '¥' + fmt(s.jpy) : '併計於前晚')}</span>
+                  </div>
+                  <button class="mini-btn" data-edit-stay="${s._idx}">✏️ 改房價</button>
                 </div>
                 ${s.note ? `<div style="font-size:12px;color:#475569;margin-top:7px;">${esc(s.note)}</div>` : ''}
               </div>
@@ -933,14 +1050,19 @@
             `).join('')}
           `;
         } else {
-          const bTwd = D.budgets.reduce((s, b) => s + (b.twd||0), 0);
-          const bJL = D.budgets.reduce((s, b) => s + (b.jpyLow||0), 0);
-          const bJH = D.budgets.reduce((s, b) => s + (b.jpyHigh||0), 0);
+          const liveBudgets = D.budgets.map(b => (
+            b.cat === '住宿' && b.item === '20 晚'
+              ? Object.assign({}, b, { twd: staySumTwd, jpyLow: staySumJpy, jpyHigh: staySumJpy })
+              : b
+          ));
+          const bTwd = liveBudgets.reduce((s, b) => s + (b.twd||0), 0);
+          const bJL = liveBudgets.reduce((s, b) => s + (b.jpyLow||0), 0);
+          const bJH = liveBudgets.reduce((s, b) => s + (b.jpyHigh||0), 0);
           const grandL = bTwd + bJL * state.rate;
           const grandH = bTwd + bJH * state.rate;
           html += `
             <div class="card" style="background:var(--primary);color:#fff;">
-              <div style="font-size:12px;color:#CBD5E1;">v23 已列旅費試算（匯率 ${state.rate}）</div>
+              <div style="font-size:12px;color:#CBD5E1;">${esc(D.version)} 已列旅費試算（匯率 ${state.rate}，已連動住宿改價）</div>
               <div style="font-size:21px;font-weight:800;margin-top:3px;">NT$${fmt(grandL)} ～ NT$${fmt(grandH)}</div>
               <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">台幣 NT$${fmt(bTwd)} ＋ 日圓 ¥${fmt(bJL)}～¥${fmt(bJH)}</div>
             </div>
@@ -948,7 +1070,7 @@
               <table class="mini-table">
                 <thead><tr><th>項目</th><th class="num">台幣</th><th class="num">日圓</th></tr></thead>
                 <tbody>
-                  ${D.budgets.map(b => `
+                  ${liveBudgets.map(b => `
                     <tr>
                       <td>
                         <div style="font-weight:700;">${esc(b.item)}</div>
@@ -967,6 +1089,9 @@
         container.innerHTML = html;
         container.querySelectorAll('[data-isub]').forEach(b => {
           b.addEventListener('click', () => { state.infoSub = b.dataset.isub; render(); });
+        });
+        container.querySelectorAll('[data-edit-stay]').forEach(b => {
+          b.addEventListener('click', () => openStayEdit(Number(b.dataset.editStay)));
         });
       }
 
