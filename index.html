@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="日本21天" />
+  <meta name="theme-color" content="#233B50" />
+  <title>2027 日本 21 天自由行（v23）</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --primary: #233B50;
+      --primary-light: #335775;
+      --accent: #12665D;
+      --accent-soft: #E3F3EF;
+      --warn: #B45309;
+      --warn-bg: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-bg: #FEE2E2;
+      --bg: #F2F5F8;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Hiragino Sans", sans-serif;
+      font-size: 15px; line-height: 1.5;
+      overscroll-behavior-y: none;
+    }
+    /* Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--primary); color: #fff;
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .header-title { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+    .header-sub { font-size: 11px; color: #CBD5E1; margin-top: 1px; }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.16); color: #E2E8F0; white-space: nowrap;
+    }
+    .status-pill.offline { background: #12665D; color: #E3F3EF; }
+
+    /* Day selector strip */
+    .day-strip-wrap {
+      background: #fff; border-bottom: 1px solid var(--border);
+      position: sticky; top: calc(56px + var(--safe-top)); z-index: 30;
+    }
+    .day-strip {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .day-strip::-webkit-scrollbar { display: none; }
+    .day-pill {
+      flex: 0 0 auto; border: 1px solid var(--border); background: #F8FAFC;
+      color: var(--text); border-radius: 10px; padding: 6px 10px;
+      text-align: center; cursor: pointer; min-width: 60px; transition: all .15s;
+    }
+    .day-pill .d-code { font-size: 12px; font-weight: 700; display: block; }
+    .day-pill .d-sub { font-size: 10px; color: var(--muted); display: block; margin-top: 1px; }
+    .day-pill.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(35,59,80,0.28);
+    }
+    .day-pill.active .d-sub { color: #CBD5E1; }
+
+    /* Main Content */
+    .main {
+      padding: 12px 12px calc(86px + var(--safe-bottom));
+      max-width: 680px; margin: 0 auto;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+      border: 1px solid rgba(226,232,240,0.8);
+    }
+    .day-hero {
+      background: linear-gradient(135deg, #233B50 0%, #2F506B 100%);
+      color: #fff; border: none;
+    }
+    .day-hero h2 { margin: 0 0 6px; font-size: 16px; line-height: 1.4; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      background: rgba(255,255,255,0.16); color: #F1F5F9;
+    }
+    .badge-teal { background: var(--accent-soft); color: var(--accent); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-slate { background: #E2E8F0; color: #334155; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+
+    .remind-box {
+      margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+      background: rgba(254, 243, 199, 0.16); border: 1px solid rgba(254, 243, 199, 0.35);
+      font-size: 13px; color: #FEF3C7;
+    }
+    .remind-box strong { color: #FDE68A; }
+
+    /* Timeline */
+    .tl-item {
+      display: flex; gap: 10px; padding: 11px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .tl-item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .tl-time {
+      flex: 0 0 86px; font-size: 12px; font-weight: 700;
+      color: var(--primary); padding-top: 2px; line-height: 1.3;
+    }
+    .tl-body { flex: 1; min-width: 0; }
+    .tl-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .tl-note { font-size: 13px; color: #475569; margin-top: 3px; word-break: break-word; }
+    .tl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+    .romaji-chip {
+      font-size: 11px; color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 999px; border: none; cursor: pointer;
+      font-weight: 600;
+    }
+    .mini-btn {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: #F8FAFC; color: #334155;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+    }
+
+    /* Collapsible recap */
+    details.recap-box summary {
+      font-weight: 700; font-size: 14px; color: var(--primary);
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details.recap-box summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
+    details.recap-box[open] summary::after { content: "▲"; }
+    .recap-row { margin-top: 9px; padding-top: 9px; border-top: 1px solid #F1F5F9; font-size: 13px; }
+    .recap-lbl { font-weight: 700; color: var(--accent); margin-bottom: 2px; font-size: 12px; }
+
+    /* Sub-tabs */
+    .sub-tabs {
+      display: flex; gap: 6px; background: #E2E8F0; padding: 4px; border-radius: 11px;
+      margin-bottom: 12px;
+    }
+    .sub-tab {
+      flex: 1; text-align: center; padding: 7px 6px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; color: #475569; border: none; background: transparent;
+      cursor: pointer;
+    }
+    .sub-tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; padding: 11px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer; width: 100%;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; width: auto; border-radius: 8px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-input, .form-select {
+      width: 100%; padding: 10px 11px; border-radius: 10px;
+      border: 1px solid #CBD5E1; background: #fff; font-size: 15px; color: var(--text);
+      font-family: inherit;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 7px 11px; border-radius: 999px; border: 1px solid #CBD5E1;
+      background: #F8FAFC; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-box {
+      background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 18px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+    .stat-val.teal { color: var(--accent); }
+
+    /* Progress Bar */
+    .prog-wrap { margin-bottom: 10px; }
+    .prog-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .prog-bar { height: 9px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width .25s; }
+
+    /* Stamp & Todo items */
+    .check-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 11px 0; border-bottom: 1px solid #F1F5F9; cursor: pointer;
+    }
+    .check-item:last-child { border-bottom: none; }
+    .status-dot {
+      flex: 0 0 auto; padding: 4px 8px; border-radius: 8px;
+      font-size: 11px; font-weight: 700; text-align: center; min-width: 48px; margin-top: 2px;
+    }
+    .st-todo { background: #F1F5F9; color: #475569; }
+    .st-done { background: var(--accent-soft); color: var(--accent); }
+    .st-warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Tables */
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .mini-table th, .mini-table td {
+      padding: 7px 6px; border-bottom: 1px solid #F1F5F9; text-align: left;
+    }
+    .mini-table th { font-size: 11px; color: var(--muted); font-weight: 700; background: #F8FAFC; }
+    .mini-table td.num, .mini-table th.num { text-align: right; white-space: nowrap; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex; padding: 6px 4px calc(6px + var(--safe-bottom));
+    }
+    .nav-btn {
+      flex: 1; border: none; background: transparent; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 2px;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1.1; }
+    .nav-btn.active { color: var(--primary); font-weight: 800; }
+
+    /* Fullscreen Big Card Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15,23,42,0.88);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .big-card {
+      background: #fff; color: #0F172A; border-radius: 20px;
+      padding: 26px 20px; width: 100%; max-width: 520px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .big-card .bc-title { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+    .big-card .bc-main {
+      font-size: 26px; font-weight: 800; line-height: 1.45;
+      margin: 8px 0 14px; word-break: break-word; white-space: pre-line;
+    }
+    .big-card .bc-sub { font-size: 14px; color: var(--muted); margin-bottom: 18px; word-break: break-word; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: calc(74px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 120; opacity: 0; pointer-events: none;
+      transition: opacity .2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div>
+        <div class="header-title" id="hdrTitle">2027 日本 21 天自由行</div>
+        <div class="header-sub" id="hdrSub">四國・岡山・大阪・紀伊半島（v23 離線版）</div>
+      </div>
+      <div class="status-pill" id="netStatus">離線就緒</div>
+    </div>
+  </header>
+
+  <div class="day-strip-wrap" id="dayStripWrap">
+    <div class="day-strip" id="dayStrip"></div>
+  </div>
+
+  <main class="main" id="mainContent"></main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="days"><span class="ico">🗓️</span><span>行程</span></button>
+    <button class="nav-btn" data-tab="expense"><span class="ico">💴</span><span>記帳</span></button>
+    <button class="nav-btn" data-tab="stamps"><span class="ico">🏯</span><span>集章</span></button>
+    <button class="nav-btn" data-tab="info"><span class="ico">🏨</span><span>住宿交通</span></button>
+    <button class="nav-btn" data-tab="tools"><span class="ico">✅</span><span>待辦字卡</span></button>
+  </nav>
+
+  <div class="modal-overlay" id="bigCardModal">
+    <div class="big-card">
+      <div class="bc-title" id="bcTitle"></div>
+      <div class="bc-main" id="bcMain"></div>
+      <div class="bc-sub" id="bcSub"></div>
+      <div class="btn-row">
+        <a class="btn btn-outline" id="bcMapLink" target="_blank" rel="noopener" style="flex:1;display:none;">🗺️ Google Maps</a>
+        <button class="btn btn-primary" id="bcClose" style="flex:1;">關閉大字卡</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./data.js"></script>
+  <script>
+    (function () {
+      const D = window.TRIP_DATA;
+      const LS = {
+        expenses: 'jp21_expenses_v1',
+        stamps: 'jp21_stamps_v1',
+        todos: 'jp21_todos_v1',
+        rate: 'jp21_rate_v1',
+        lastDay: 'jp21_lastday_v1'
+      };
+
+      const state = {
+        tab: 'days',
+        dayCode: loadInitialDay(),
+        expenseSub: 'add', // add | list | daily
+        infoSub: 'stays',  // stays | transport | budget
+        toolsSub: 'todos', // todos | cards
+        expenseFilterDay: 'ALL',
+        todoFilterPending: false,
+        rate: parseFloat(localStorage.getItem(LS.rate)) || D.defaultRate || 0.20,
+        expenses: loadJSON(LS.expenses, []),
+        stamps: loadJSON(LS.stamps, {}),
+        todos: loadJSON(LS.todos, {}),
+        form: {
+          day: '',
+          cat: '餐食',
+          pay: '現金',
+          curr: 'JPY',
+          amount: '',
+          item: '',
+          note: ''
+        }
+      };
+      state.form.day = state.dayCode;
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) { return fallback; }
+      }
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      }
+      function loadInitialDay() {
+        const today = new Date();
+        const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+        const match = D.days.find(d => d.isoDate === iso);
+        if (match) return match.code;
+        const saved = localStorage.getItem(LS.lastDay);
+        if (saved && D.days.some(d => d.code === saved)) return saved;
+        return 'D01';
+      }
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function fmt(n) {
+        return Math.round(Number(n) || 0).toLocaleString('zh-TW');
+      }
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // Network status pill
+      function updateNetPill() {
+        const el = document.getElementById('netStatus');
+        if (navigator.onLine) {
+          el.textContent = '離線就緒・在線';
+          el.classList.remove('offline');
+        } else {
+          el.textContent = '飛航離線模式';
+          el.classList.add('offline');
+        }
+      }
+      window.addEventListener('online', updateNetPill);
+      window.addEventListener('offline', updateNetPill);
+      updateNetPill();
+
+      // Big Card Modal
+      function openBigCard(title, main, sub, mapQuery) {
+        document.getElementById('bcTitle').textContent = title || '現場大字卡';
+        document.getElementById('bcMain').textContent = main || '';
+        document.getElementById('bcSub').textContent = sub || '';
+        const ml = document.getElementById('bcMapLink');
+        if (mapQuery) {
+          ml.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapQuery);
+          ml.style.display = 'inline-flex';
+        } else {
+          ml.style.display = 'none';
+        }
+        document.getElementById('bigCardModal').classList.add('show');
+      }
+      document.getElementById('bcClose').addEventListener('click', () => {
+        document.getElementById('bigCardModal').classList.remove('show');
+      });
+      document.getElementById('bigCardModal').addEventListener('click', (e) => {
+        if (e.target.id === 'bigCardModal') e.target.classList.remove('show');
+      });
+
+      // Render Day Strip
+      function renderDayStrip() {
+        const wrap = document.getElementById('dayStripWrap');
+        wrap.style.display = state.tab === 'days' ? 'block' : 'none';
+        if (state.tab !== 'days') return;
+        const strip = document.getElementById('dayStrip');
+        strip.innerHTML = D.days.map(d => `
+          <button class="day-pill ${d.code === state.dayCode ? 'active' : ''}" data-day="${d.code}">
+            <span class="d-code">${esc(d.code)}</span>
+            <span class="d-sub">${esc(d.dateStr.split('（')[0])} ${esc(d.label.slice(0,3))}</span>
+          </button>
+        `).join('');
+        strip.querySelectorAll('.day-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.dayCode = btn.dataset.day;
+            state.form.day = state.dayCode;
+            localStorage.setItem(LS.lastDay, state.dayCode);
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        const activeEl = strip.querySelector('.day-pill.active');
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      // ======================================================================
+      // TAB 1: DAYS
+      // ======================================================================
+      function renderDaysTab(container) {
+        const day = D.days.find(d => d.code === state.dayCode) || D.days[0];
+        const dayExpJpy = state.expenses.filter(e => e.day === day.code).reduce((s, e) => s + (Number(e.jpy)||0), 0);
+        const dayExpTwd = state.expenses.filter(e => e.day === day.code).reduce((s, e) => s + (Number(e.twd)||0), 0);
+
+        let html = `
+          <div class="card day-hero">
+            <h2>${esc(day.title || (day.code + ' ' + day.label))}</h2>
+            <div class="meta-row">
+              <span class="badge">📅 ${esc(day.dateStr)}</span>
+              <span class="badge">🏨 ${esc(day.hotel)}</span>
+              <span class="badge">🎫 ${esc(day.pass)}</span>
+              <span class="badge">🚃 交通高估 ¥${fmt(day.transportHigh)}</span>
+            </div>
+            ${day.keyRemind ? `<div class="remind-box"><strong>⚡ 今天先記住：</strong>${esc(day.keyRemind)}${day.keyTransport ? `<div style="margin-top:4px;font-size:12px;color:#E2E8F0;">${esc(day.keyTransport)}</div>` : ''}</div>` : ''}
+          </div>
+        `;
+
+        // Quick action bar for this day
+        html += `
+          <div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:12px;color:var(--muted);">
+              本日已記帳：<strong style="color:var(--primary);">¥${fmt(dayExpJpy)}</strong>${dayExpTwd ? ` + <strong>NT$${fmt(dayExpTwd)}</strong>` : ''}
+            </div>
+            <button class="btn btn-accent btn-sm" id="quickAddExpBtn">＋ 記一筆 ${esc(day.code)}</button>
+          </div>
+        `;
+
+        // Schedule Timeline
+        html += `<div class="card"><div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:4px;">行程時間軸（點擊羅馬拼音可放大給司機／站員看）</div>`;
+        day.schedule.forEach((item, idx) => {
+          html += `
+            <div class="tl-item">
+              <div class="tl-time">${esc(item.time)}</div>
+              <div class="tl-body">
+                <div class="tl-title">${esc(item.title)}</div>
+                ${item.note ? `<div class="tl-note">${esc(item.note)}</div>` : ''}
+                <div class="tl-actions">
+                  ${item.romaji ? `<button class="romaji-chip" data-bc="${idx}">🔤 ${esc(item.romaji)}</button>` : ''}
+                  <button class="mini-btn" data-bc="${idx}">🪧 大字卡</button>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+
+        // Recap Collapsible
+        if (day.recaps && day.recaps.length) {
+          html += `
+            <div class="card">
+              <details class="recap-box" open>
+                <summary>📌 出發前再看一次（交通／備案／餐食）</summary>
+                ${day.recaps.map(r => `
+                  <div class="recap-row">
+                    <div class="recap-lbl">${esc(r.label)}</div>
+                    <div>${esc(r.text)}</div>
+                  </div>
+                `).join('')}
+              </details>
+            </div>
+          `;
+        }
+
+        // Prev / Next Day buttons
+        const idx = D.days.findIndex(d => d.code === day.code);
+        html += `<div class="btn-row" style="margin-top:8px;">`;
+        if (idx > 0) html += `<button class="btn btn-outline" style="flex:1;" id="prevDayBtn">← ${esc(D.days[idx-1].code)} ${esc(D.days[idx-1].label)}</button>`;
+        if (idx < D.days.length - 1) html += `<button class="btn btn-primary" style="flex:1;" id="nextDayBtn">${esc(D.days[idx+1].code)} ${esc(D.days[idx+1].label)} →</button>`;
+        html += `</div>`;
+
+        container.innerHTML = html;
+
+        document.getElementById('quickAddExpBtn').addEventListener('click', () => {
+          state.form.day = day.code;
+          state.tab = 'expense';
+          state.expenseSub = 'add';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        container.querySelectorAll('[data-bc]').forEach(el => {
+          el.addEventListener('click', () => {
+            const it = day.schedule[Number(el.dataset.bc)];
+            openBigCard(day.code + ' ' + it.time, it.title, it.romaji || it.note, it.title + ' Japan');
+          });
+        });
+        const prevBtn = document.getElementById('prevDayBtn');
+        if (prevBtn) prevBtn.addEventListener('click', () => {
+          state.dayCode = D.days[idx - 1].code;
+          localStorage.setItem(LS.lastDay, state.dayCode);
+          render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        const nextBtn = document.getElementById('nextDayBtn');
+        if (nextBtn) nextBtn.addEventListener('click', () => {
+          state.dayCode = D.days[idx + 1].code;
+          localStorage.setItem(LS.lastDay, state.dayCode);
+          render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // ======================================================================
+      // TAB 2: EXPENSE TRACKER
+      // ======================================================================
+      function renderExpenseTab(container) {
+        const totJpy = state.expenses.reduce((s, e) => s + (Number(e.jpy) || 0), 0);
+        const totTwd = state.expenses.reduce((s, e) => s + (Number(e.twd) || 0), 0);
+        const totEqTwd = totTwd + totJpy * state.rate;
+
+        let html = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:var(--primary);font-size:15px;">旅途記帳總覽（共 ${state.expenses.length} 筆）</strong>
+              <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+                匯率 <input id="rateInput" type="number" step="0.005" value="${state.rate}" style="width:62px;padding:3px 6px;border:1px solid #CBD5E1;border-radius:6px;font-size:12px;text-align:right;" />
+              </label>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-lbl">累計日圓支出</div>
+                <div class="stat-val">¥${fmt(totJpy)}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-lbl">累計台幣支出</div>
+                <div class="stat-val">NT$${fmt(totTwd)}</div>
+              </div>
+              <div class="stat-box" style="grid-column:1/-1;background:var(--accent-soft);border-color:#BCE3DA;">
+                <div class="stat-lbl" style="color:var(--accent);">折合台幣總計（匯率 ${state.rate}）</div>
+                <div class="stat-val teal">NT$${fmt(totEqTwd)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-tabs">
+            <button class="sub-tab ${state.expenseSub === 'add' ? 'active' : ''}" data-esub="add">＋ 隨筆記帳</button>
+            <button class="sub-tab ${state.expenseSub === 'list' ? 'active' : ''}" data-esub="list">明細 (${state.expenses.length})</button>
+            <button class="sub-tab ${state.expenseSub === 'daily' ? 'active' : ''}" data-esub="daily">每日／付款統計</button>
+          </div>
+        `;
+
+        if (state.expenseSub === 'add') {
+          html += `
+            <div class="card">
+              <div class="form-group">
+                <label class="form-label">日次</label>
+                <select class="form-select" id="expDay">
+                  ${D.days.map(d => `<option value="${d.code}" ${d.code === state.form.day ? 'selected' : ''}>${esc(d.code)}　${esc(d.dateStr)}　${esc(d.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">分類</label>
+                <div class="chip-group" id="catChips">
+                  ${D.categories.map(c => `<button type="button" class="chip ${c === state.form.cat ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">付款方式</label>
+                <div class="chip-group" id="payChips">
+                  ${D.paymentMethods.map(p => `<button type="button" class="chip ${p === state.form.pay ? 'active' : ''}" data-pay="${esc(p)}">${esc(p)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">幣別與金額</label>
+                <div style="display:flex;gap:8px;">
+                  <div class="chip-group" style="flex-wrap:nowrap;">
+                    <button type="button" class="chip ${state.form.curr === 'JPY' ? 'active' : ''}" data-curr="JPY">¥ 日圓</button>
+                    <button type="button" class="chip ${state.form.curr === 'TWD' ? 'active' : ''}" data-curr="TWD">$ 台幣</button>
+                  </div>
+                  <input class="form-input" id="expAmount" type="number" inputmode="decimal" placeholder="輸入金額" value="${esc(state.form.amount)}" style="flex:1;font-weight:700;" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">項目／店家</label>
+                <input class="form-input" id="expItem" type="text" placeholder="例如：德島拉麵、ICOCA 加值、御朱印" value="${esc(state.form.item)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">備註（選填）</label>
+                <input class="form-input" id="expNote" type="text" placeholder="例如：含稅、收據已留" value="${esc(state.form.note)}" />
+              </div>
+              <button class="btn btn-accent" id="saveExpBtn">💾 儲存這筆支出</button>
+            </div>
+          `;
+        } else if (state.expenseSub === 'list') {
+          const filtered = state.expenseFilterDay === 'ALL'
+            ? state.expenses
+            : state.expenses.filter(e => e.day === state.expenseFilterDay);
+          html += `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                <select class="form-select" id="expFilterDay" style="padding:7px 10px;font-size:13px;width:auto;">
+                  <option value="ALL">全部日期 (${state.expenses.length} 筆)</option>
+                  ${D.days.map(d => `<option value="${d.code}" ${state.expenseFilterDay === d.code ? 'selected' : ''}>${d.code} ${d.dateStr}</option>`).join('')}
+                </select>
+                <button class="btn btn-primary btn-sm" id="exportCsvBtn">📥 匯出 Excel CSV</button>
+              </div>
+              ${filtered.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:24px 0;font-size:13px;">尚無記帳紀錄，點「＋ 隨筆記帳」開始記錄。</div>` : filtered.slice().reverse().map(e => `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid #F1F5F9;gap:8px;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:700;font-size:14px;">${esc(e.item || e.cat)}</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+                      <span class="badge badge-slate">${esc(e.day)}</span>
+                      <span class="badge badge-teal">${esc(e.cat)}</span>
+                      <span class="badge badge-blue">${esc(e.pay)}</span>
+                    </div>
+                    ${e.note ? `<div style="font-size:12px;color:#64748B;margin-top:3px;">${esc(e.note)}</div>` : ''}
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-weight:800;font-size:15px;color:var(--primary);">${e.jpy ? '¥' + fmt(e.jpy) : 'NT$' + fmt(e.twd)}</div>
+                    <button class="mini-btn" data-del="${esc(e.id)}" style="margin-top:4px;color:var(--danger);border-color:#FECACA;">刪除</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          // Payment method stats + Daily stats + Backup/Restore
+          html += `
+            <div class="card">
+              <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:8px;">💳 付款方式統計</div>
+              <table class="mini-table">
+                <thead><tr><th>付款方式</th><th class="num">筆數</th><th class="num">日圓 ¥</th><th class="num">台幣 $</th><th class="num">折台幣</th></tr></thead>
+                <tbody>
+                  ${D.paymentMethods.map(pm => {
+                    const arr = state.expenses.filter(e => e.pay === pm);
+                    const j = arr.reduce((s, e) => s + (Number(e.jpy)||0), 0);
+                    const t = arr.reduce((s, e) => s + (Number(e.twd)||0), 0);
+                    const eq = t + j * state.rate;
+                    return `<tr><td>${esc(pm)}</td><td class="num">${arr.length}</td><td class="num">${fmt(j)}</td><td class="num">${fmt(t)}</td><td class="num"><strong>${fmt(eq)}</strong></td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:8px;">📅 每日記帳彙總</div>
+              <table class="mini-table">
+                <thead><tr><th>日次</th><th>日期</th><th class="num">日圓 ¥</th><th class="num">台幣 $</th></tr></thead>
+                <tbody>
+                  ${D.days.map(d => {
+                    const arr = state.expenses.filter(e => e.day === d.code);
+                    const j = arr.reduce((s, e) => s + (Number(e.jpy)||0), 0);
+                    const t = arr.reduce((s, e) => s + (Number(e.twd)||0), 0);
+                    return `<tr style="${(j||t) ? 'font-weight:700;' : 'color:#94A3B8;'}"><td>${esc(d.code)}</td><td>${esc(d.dateStr)}</td><td class="num">${fmt(j)}</td><td class="num">${fmt(t)}</td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:8px;">🔄 備份與匯出至 Excel</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">CSV 可直接用 Excel 開啟並貼回「記帳明細」分頁；JSON 可完整備份記帳＋集章＋待辦進度。</div>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-sm" id="exportCsvBtn2" style="flex:1;">📥 匯出記帳 CSV</button>
+                <button class="btn btn-outline btn-sm" id="exportJsonBtn" style="flex:1;">💾 匯出完整備份</button>
+              </div>
+              <div style="margin-top:8px;">
+                <label class="btn btn-outline btn-sm" style="width:100%;cursor:pointer;">
+                  📂 還原 JSON 備份檔
+                  <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+                </label>
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
+
+        document.getElementById('rateInput').addEventListener('change', (e) => {
+          const v = parseFloat(e.target.value);
+          if (v > 0) { state.rate = v; localStorage.setItem(LS.rate, String(v)); render(); }
+        });
+        container.querySelectorAll('[data-esub]').forEach(btn => {
+          btn.addEventListener('click', () => { state.expenseSub = btn.dataset.esub; render(); });
+        });
+
+        if (state.expenseSub === 'add') {
+          document.getElementById('expDay').addEventListener('change', e => state.form.day = e.target.value);
+          container.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { state.form.cat = b.dataset.cat; render(); }));
+          container.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => { state.form.pay = b.dataset.pay; render(); }));
+          container.querySelectorAll('[data-curr]').forEach(b => b.addEventListener('click', () => { state.form.curr = b.dataset.curr; render(); }));
+          document.getElementById('expAmount').addEventListener('input', e => state.form.amount = e.target.value);
+          document.getElementById('expItem').addEventListener('input', e => state.form.item = e.target.value);
+          document.getElementById('expNote').addEventListener('input', e => state.form.note = e.target.value);
+          document.getElementById('saveExpBtn').addEventListener('click', () => {
+            const amt = parseFloat(state.form.amount);
+            if (!amt || amt <= 0) { showToast('請輸入有效金額'); return; }
+            const dayObj = D.days.find(d => d.code === state.form.day) || D.days[0];
+            state.expenses.push({
+              id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+              day: state.form.day,
+              date: dayObj.dateStr,
+              cat: state.form.cat,
+              item: state.form.item.trim() || state.form.cat,
+              pay: state.form.pay,
+              jpy: state.form.curr === 'JPY' ? amt : 0,
+              twd: state.form.curr === 'TWD' ? amt : 0,
+              note: state.form.note.trim()
+            });
+            saveJSON(LS.expenses, state.expenses);
+            state.form.amount = ''; state.form.item = ''; state.form.note = '';
+            showToast('✅ 已儲存支出！');
+            render();
+          });
+        } else if (state.expenseSub === 'list') {
+          document.getElementById('expFilterDay').addEventListener('change', e => { state.expenseFilterDay = e.target.value; render(); });
+          document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+          container.querySelectorAll('[data-del]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (!confirm('確定刪除此筆支出？')) return;
+              state.expenses = state.expenses.filter(e => e.id !== btn.dataset.del);
+              saveJSON(LS.expenses, state.expenses);
+              showToast('已刪除');
+              render();
+            });
+          });
+        } else {
+          document.getElementById('exportCsvBtn2').addEventListener('click', exportCSV);
+          document.getElementById('exportJsonBtn').addEventListener('click', exportBackupJSON);
+          document.getElementById('importJsonInput').addEventListener('change', importBackupJSON);
+        }
+      }
+
+      function exportCSV() {
+        const header = ['日次', '日期', '分類', '項目／店家', '付款方式', '金額 JPY', '金額 TWD', '備註'];
+        const rows = state.expenses.map(e => [
+          e.day, e.date, e.cat, e.item, e.pay, e.jpy || '', e.twd || '', e.note || ''
+        ]);
+        const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+        downloadFile(csv, '日本21天_記帳明細.csv', 'text/csv;charset=utf-8;');
+        showToast('已匯出 CSV（可直接貼回 Excel）');
+      }
+      function exportBackupJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          version: D.version,
+          rate: state.rate,
+          expenses: state.expenses,
+          stamps: state.stamps,
+          todos: state.todos
+        };
+        downloadFile(JSON.stringify(payload, null, 2), '日本21天_離線備份.json', 'application/json');
+        showToast('已匯出完整 JSON 備份');
+      }
+      function importBackupJSON(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const obj = JSON.parse(reader.result);
+            if (Array.isArray(obj.expenses)) { state.expenses = obj.expenses; saveJSON(LS.expenses, state.expenses); }
+            if (obj.stamps && typeof obj.stamps === 'object') { state.stamps = obj.stamps; saveJSON(LS.stamps, state.stamps); }
+            if (obj.todos && typeof obj.todos === 'object') { state.todos = obj.todos; saveJSON(LS.todos, state.todos); }
+            if (obj.rate) { state.rate = obj.rate; localStorage.setItem(LS.rate, String(state.rate)); }
+            showToast('✅ 備份已成功還原！');
+            render();
+          } catch (err) {
+            showToast('❌ 檔案格式不正確');
+          }
+        };
+        reader.readAsText(file);
+      }
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+      }
+
+      // ======================================================================
+      // TAB 3: STAMPS (14 Castles + 10 Kumano)
+      // ======================================================================
+      function getStampStatus(item) {
+        return state.stamps[item.id] || item.status || '未蓋';
+      }
+      function cycleStamp(id, current) {
+        const order = ['未蓋', '已蓋', '待補'];
+        const next = order[(order.indexOf(current) + 1) % order.length];
+        state.stamps[id] = next;
+        saveJSON(LS.stamps, state.stamps);
+        render();
+      }
+      function renderStampsTab(container) {
+        const cDone = D.castles.filter(c => getStampStatus(c) === '已蓋').length;
+        const kDone = D.kumanoStamps.filter(k => getStampStatus(k) === '已蓋').length;
+
+        const renderList = (items) => items.map(it => {
+          const st = getStampStatus(it);
+          const cls = st === '已蓋' ? 'st-done' : (st === '待補' ? 'st-warn' : 'st-todo');
+          return `
+            <div class="check-item" data-sid="${esc(it.id)}" data-st="${esc(st)}">
+              <div class="status-dot ${cls}">${esc(st)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:14px;">${esc(it.name)} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${esc(it.no)})</span></div>
+                <div style="font-size:12px;color:#475569;margin-top:2px;">${esc(it.day)} ${esc(it.date)}｜${esc(it.note)}</div>
+                ${it.romaji ? `<div style="font-size:11px;color:var(--accent);margin-top:2px;">${esc(it.romaji)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="card">
+            <div class="prog-wrap">
+              <div class="prog-head"><span>🏯 日本百名城／續百名城</span><span>${cDone} / ${D.castles.length}</span></div>
+              <div class="prog-bar"><div class="prog-fill" style="width:${(cDone/D.castles.length)*100}%"></div></div>
+            </div>
+            <div class="prog-wrap" style="margin-bottom:0;">
+              <div class="prog-head"><span>⛩️ 熊野古道朝聖章</span><span>${kDone} / ${D.kumanoStamps.length}</span></div>
+              <div class="prog-bar"><div class="prog-fill" style="width:${(kDone/D.kumanoStamps.length)*100}%;background:#B45309;"></div></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px;">點擊任一項目切換狀態：未蓋 → 已蓋 → 待補（離線自動存檔）</div>
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:4px;">🏯 名城集章清單（14 座）</div>
+            ${renderList(D.castles)}
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:4px;">⛩️ 熊野古道朝聖印章（10 處）</div>
+            ${renderList(D.kumanoStamps)}
+          </div>
+        `;
+
+        container.querySelectorAll('[data-sid]').forEach(el => {
+          el.addEventListener('click', () => cycleStamp(el.dataset.sid, el.dataset.st));
+        });
+      }
+
+      // ======================================================================
+      // TAB 4: STAYS / TRANSPORT / BUDGET
+      // ======================================================================
+      function renderInfoTab(container) {
+        let html = `
+          <div class="sub-tabs">
+            <button class="sub-tab ${state.infoSub === 'stays' ? 'active' : ''}" data-isub="stays">🏨 住宿 (20晚)</button>
+            <button class="sub-tab ${state.infoSub === 'transport' ? 'active' : ''}" data-isub="transport">🚄 交通總覽</button>
+            <button class="sub-tab ${state.infoSub === 'budget' ? 'active' : ''}" data-isub="budget">📊 預算總覽</button>
+          </div>
+        `;
+
+        if (state.infoSub === 'stays') {
+          const sumJpy = D.stays.reduce((s, x) => s + (x.jpy||0), 0);
+          const sumTwd = D.stays.reduce((s, x) => s + (x.twd||0), 0);
+          html += `
+            <div class="card" style="background:var(--accent-soft);border-color:#BCE3DA;padding:10px 14px;">
+              <div style="font-size:13px;font-weight:700;color:var(--accent);">20 晚住宿合計：¥${fmt(sumJpy)} ＋ NT$${fmt(sumTwd)}</div>
+            </div>
+            ${D.stays.map(s => `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <div style="font-weight:800;font-size:15px;color:var(--primary);">${esc(s.hotel)}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(s.day)}・${esc(s.city)}｜${esc(s.checkin)} → ${esc(s.checkout)}（${s.nights} 晚）</div>
+                  </div>
+                  <span class="status-dot ${s.status === '已確認' ? 'st-done' : 'st-warn'}">${esc(s.status)}</span>
+                </div>
+                <div class="meta-row" style="margin-top:8px;">
+                  <span class="badge badge-blue">${esc(s.platform)}</span>
+                  <span class="badge badge-slate">${s.twd ? 'NT$' + fmt(s.twd) : (s.jpy ? '¥' + fmt(s.jpy) : '併計於前晚')}</span>
+                </div>
+                ${s.note ? `<div style="font-size:12px;color:#475569;margin-top:7px;">${esc(s.note)}</div>` : ''}
+              </div>
+            `).join('')}
+          `;
+        } else if (state.infoSub === 'transport') {
+          const tL = D.transports.reduce((s, x) => s + (x.low||0), 0);
+          const tH = D.transports.reduce((s, x) => s + (x.high||0), 0);
+          html += `
+            <div class="card" style="background:#EFF6FF;border-color:#BFDBFE;">
+              <div style="font-size:12px;font-weight:700;color:#1E40AF;">🎫 票券效期</div>
+              <div style="font-size:13px;color:#1E3A8A;margin-top:3px;">${esc(D.passSummary)}</div>
+              <div style="font-size:12px;color:#1E40AF;margin-top:5px;">自費交通合計：<strong>¥${fmt(tL)} ～ ¥${fmt(tH)}</strong></div>
+            </div>
+            ${D.transports.map(t => `
+              <div class="card" style="padding:11px 13px;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--primary);">${esc(t.day)} ${esc(t.date)}</strong>
+                  <span class="badge badge-teal">${esc(t.pass)}</span>
+                </div>
+                <div style="font-size:13px;margin-top:4px;">${esc(t.main)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;font-size:12px;color:var(--muted);">
+                  <span>${esc(t.note)}</span>
+                  <strong style="color:var(--text);white-space:nowrap;margin-left:8px;">¥${fmt(t.low)}${t.high !== t.low ? '–' + fmt(t.high) : ''}</strong>
+                </div>
+              </div>
+            `).join('')}
+          `;
+        } else {
+          const bTwd = D.budgets.reduce((s, b) => s + (b.twd||0), 0);
+          const bJL = D.budgets.reduce((s, b) => s + (b.jpyLow||0), 0);
+          const bJH = D.budgets.reduce((s, b) => s + (b.jpyHigh||0), 0);
+          const grandL = bTwd + bJL * state.rate;
+          const grandH = bTwd + bJH * state.rate;
+          html += `
+            <div class="card" style="background:var(--primary);color:#fff;">
+              <div style="font-size:12px;color:#CBD5E1;">v23 已列旅費試算（匯率 ${state.rate}）</div>
+              <div style="font-size:21px;font-weight:800;margin-top:3px;">NT$${fmt(grandL)} ～ NT$${fmt(grandH)}</div>
+              <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">台幣 NT$${fmt(bTwd)} ＋ 日圓 ¥${fmt(bJL)}～¥${fmt(bJH)}</div>
+            </div>
+            <div class="card" style="padding:10px;">
+              <table class="mini-table">
+                <thead><tr><th>項目</th><th class="num">台幣</th><th class="num">日圓</th></tr></thead>
+                <tbody>
+                  ${D.budgets.map(b => `
+                    <tr>
+                      <td>
+                        <div style="font-weight:700;">${esc(b.item)}</div>
+                        <div style="font-size:11px;color:var(--muted);">${esc(b.cat)}${b.note ? '・' + esc(b.note) : ''}</div>
+                      </td>
+                      <td class="num">${b.twd ? fmt(b.twd) : ''}</td>
+                      <td class="num">${b.jpyLow ? fmt(b.jpyLow) + (b.jpyHigh && b.jpyHigh !== b.jpyLow ? '–' + fmt(b.jpyHigh) : '') : ''}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
+        container.querySelectorAll('[data-isub]').forEach(b => {
+          b.addEventListener('click', () => { state.infoSub = b.dataset.isub; render(); });
+        });
+      }
+
+      // ======================================================================
+      // TAB 5: TODOS & BIG PHRASE CARDS
+      // ======================================================================
+      function isTodoDone(t) {
+        if (state.todos[t.id] !== undefined) return state.todos[t.id];
+        return ['已完成', '已確認', '已發券', '已購', '已預約', '已訂位'].includes(t.status);
+      }
+      function renderToolsTab(container) {
+        const doneCount = D.todos.filter(isTodoDone).length;
+        let html = `
+          <div class="sub-tabs">
+            <button class="sub-tab ${state.toolsSub === 'todos' ? 'active' : ''}" data-tsub="todos">✅ 行前待辦 (${doneCount}/${D.todos.length})</button>
+            <button class="sub-tab ${state.toolsSub === 'cards' ? 'active' : ''}" data-tsub="cards">🪧 實用大字卡</button>
+          </div>
+        `;
+
+        if (state.toolsSub === 'todos') {
+          const list = state.todoFilterPending ? D.todos.filter(t => !isTodoDone(t)) : D.todos;
+          html += `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:13px;font-weight:700;color:var(--primary);">點擊項目即可勾選完成</span>
+                <button class="btn btn-outline btn-sm" id="togglePendingBtn">${state.todoFilterPending ? '顯示全部' : '只看待辦'}</button>
+              </div>
+              ${list.map(t => {
+                const done = isTodoDone(t);
+                return `
+                  <div class="check-item" data-tid="${esc(t.id)}">
+                    <div class="status-dot ${done ? 'st-done' : 'st-warn'}">${done ? '完成' : esc(t.status || '待辦')}</div>
+                    <div style="flex:1;min-width:0;${done ? 'opacity:0.6;' : ''}">
+                      <div style="font-weight:700;font-size:14px;${done ? 'text-decoration:line-through;' : ''}">${esc(t.item)} <span style="font-size:11px;color:var(--muted);font-weight:600;">${esc(t.time)}</span></div>
+                      <div style="font-size:12px;color:#475569;margin-top:2px;">${esc(t.note)}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="card">
+              <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:8px;">✏️ 自訂大字卡（亮給司機／店員看）</div>
+              <div style="display:flex;gap:8px;">
+                <input class="form-input" id="customCardInput" type="text" placeholder="輸入車站名或日文句子..." />
+                <button class="btn btn-primary btn-sm" id="customCardBtn" style="white-space:nowrap;">放大顯示</button>
+              </div>
+            </div>
+            ${D.phraseCards.map((c, idx) => `
+              <div class="card" style="cursor:pointer;" data-pcard="${idx}">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--accent);font-size:13px;">${esc(c.title)}</strong>
+                  <span class="mini-btn">點擊放大</span>
+                </div>
+                <div style="font-size:15px;font-weight:700;margin-top:6px;white-space:pre-line;">${esc(c.jp)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${esc(c.sub)}</div>
+              </div>
+            `).join('')}
+          `;
+        }
+
+        container.innerHTML = html;
+        container.querySelectorAll('[data-tsub]').forEach(b => {
+          b.addEventListener('click', () => { state.toolsSub = b.dataset.tsub; render(); });
+        });
+        if (state.toolsSub === 'todos') {
+          document.getElementById('togglePendingBtn').addEventListener('click', () => {
+            state.todoFilterPending = !state.todoFilterPending; render();
+          });
+          container.querySelectorAll('[data-tid]').forEach(el => {
+            el.addEventListener('click', () => {
+              const t = D.todos.find(x => x.id === el.dataset.tid);
+              state.todos[t.id] = !isTodoDone(t);
+              saveJSON(LS.todos, state.todos);
+              render();
+            });
+          });
+        } else {
+          document.getElementById('customCardBtn').addEventListener('click', () => {
+            const val = document.getElementById('customCardInput').value.trim();
+            if (!val) return;
+            openBigCard('自訂大字卡', val, '', '');
+          });
+          container.querySelectorAll('[data-pcard]').forEach(el => {
+            el.addEventListener('click', () => {
+              const c = D.phraseCards[Number(el.dataset.pcard)];
+              openBigCard(c.title, c.jp, c.sub, '');
+            });
+          });
+        }
+      }
+
+      // Main Render Dispatcher
+      function render() {
+        renderDayStrip();
+        const container = document.getElementById('mainContent');
+        if (state.tab === 'days') renderDaysTab(container);
+        else if (state.tab === 'expense') renderExpenseTab(container);
+        else if (state.tab === 'stamps') renderStampsTab(container);
+        else if (state.tab === 'info') renderInfoTab(container);
+        else if (state.tab === 'tools') renderToolsTab(container);
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === state.tab);
+        });
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.dataset.tab;
+          render();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      });
+
+      // Register Service Worker for 100% offline support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
